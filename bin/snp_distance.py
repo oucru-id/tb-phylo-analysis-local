@@ -1,24 +1,4 @@
 #!/usr/bin/env python3
-"""Pairwise SNP distances over per-sample variant sets.
-
-Distances are counted exactly as the character comparison would, under the
-pipeline's absence-is-reference convention, but without ever materialising an
-n x L alignment:
-
-    d(i, j) = |X_i| + |X_j| - |P_i & P_j| - |X_i & X_j|
-
-where P is a sample's set of non-reference positions and X its set of
-(position, base) pairs. The two intersections are counted with blocked float32
-GEMMs, which stay exact because a block's counts never reach 2^24. At one
-substitution per position this is the same number the n x L loop produces, and
---spot-check re-derives a random sample of pairs the slow way to prove it.
-
-This is the engine from the cohort-scale work in tbphylo/fhir_phylo_fast_v2.py
-(n ~ 6,600), where the pure-Python pair loop is not usable.
-
-Writes distance_matrix.tsv (snp-dists layout), matrix.npy + matrix.npy.samples
-for the federated pooling step, metadata.tsv and snp_positions.tsv.
-"""
 
 import argparse
 import csv
@@ -39,7 +19,6 @@ def log(message):
 
 
 def load_variant_files(paths):
-    """Read the per-sample files and order them reference, anchors, queries."""
     parsed = []
     for path in paths:
         with open(path, "r", encoding="utf-8") as handle:
@@ -56,7 +35,6 @@ def load_variant_files(paths):
 
 
 def build_sets(records, reference, samples):
-    """Per-sample position and (position, base) column indices."""
     length = len(reference)
     position_column, allele_column = {}, {}
     p_rows, p_cols, x_rows, x_cols = [], [], [], []
@@ -67,7 +45,6 @@ def build_sets(records, reference, samples):
         for key, alt in record["variants"].items():
             position = int(key)
             if position > length:
-                # every sample is 'N' at such a column, so it is never a difference
                 beyond_reference += 1
                 continue
             if position < 1:
@@ -92,13 +69,11 @@ def build_sets(records, reference, samples):
 
 
 def _gram(rows, cols, n_columns, n_samples, block):
-    """G[i, j] = number of columns shared by samples i and j (i != j)."""
     rows = np.asarray(rows, dtype=np.int64)
     cols = np.asarray(cols, dtype=np.int64)
     gram = np.zeros((n_samples, n_samples), dtype=np.float64)
     if rows.size == 0:
         return gram, 0
-    # a column seen in only one sample cannot contribute to an intersection
     per_column = np.bincount(cols, minlength=n_columns)
     keep = per_column[cols] >= 2
     rows, cols = rows[keep], cols[keep]
@@ -126,7 +101,6 @@ def snp_distances(records, reference, samples, block=16384):
     gram_alleles, shared_alleles = _gram(x_rows, x_cols, len(allele_column), n, block)
 
     distances = counts[:, None] + counts[None, :] - gram_positions - gram_alleles
-    # singleton columns were dropped, which is exact off the diagonal only
     np.fill_diagonal(distances, 0.0)
     integral = np.rint(distances).astype(np.int64)
     if not np.array_equal(integral, distances):
@@ -139,7 +113,6 @@ def snp_distances(records, reference, samples, block=16384):
 
 
 def spot_check(records, reference, samples, matrix, pairs, seed=7):
-    """Recompute random pairs with the plain character comparison."""
     if pairs <= 0 or len(samples) < 2:
         return
     rng = np.random.default_rng(seed)
@@ -179,7 +152,6 @@ def write_metadata(path, records):
 
 
 def write_positions(path, records, reference, position_column, allele_column):
-    """One row per variable position: reference base, alternates, carrier count."""
     alternates, carriers = {}, {}
     for record in records:
         for key, alt in record["variants"].items():
@@ -217,8 +189,6 @@ def main(argv=None):
     log(f"reference {reference_name}: {len(reference)} bp")
 
     records = load_variant_files(args.variants)
-    # H37Rv itself is a sample with no variants: every distance to it is that
-    # sample's substitution count
     records.insert(0, {"sample_id": REFERENCE_ID, "role": "reference", "variants": {},
                        "source_file": "NA", "counts": {}})
     samples = [record["sample_id"] for record in records]
