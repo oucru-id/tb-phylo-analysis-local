@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""Pull TB genomic bundles for phylogeny from a FHIR server.
-
-Finds every patient that has variant Observations (LOINC 69548-6), then writes
-one bundle per patient holding that patient's Patient, Observation and
-DiagnosticReport resources - the shape parse_fhir_bundle.py reads.
-"""
 
 import argparse
 import json
@@ -23,7 +17,6 @@ def next_url(base_url, link):
         return urljoin(base_url, link)
     parsed, base = urlparse(link), urlparse(base_url)
     if parsed.netloc != base.netloc:
-        # some gateways return their internal host in the next link
         return f"{base_url}/Observation?{parsed.query}"
     return link
 
