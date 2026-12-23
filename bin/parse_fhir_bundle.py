@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-"""Read one TB FHIR Genomics bundle into a compact variants file.
-
-Runs once per sample, so adding a sample to a cohort re-parses only that
-sample. Writes:
-
-  <id>.variants.json   positions and alternate alleles of the single-base
-                       substitutions, plus lineage, resistance profile and the
-                       counts of everything excluded
-  <id>.metadata.tsv    the one metadata.tsv row for this sample
-"""
 
 import argparse
 import csv
