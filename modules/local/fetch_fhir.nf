@@ -1,6 +1,3 @@
-// Two variants of the same step: Nextflow fails a run when a declared secret is
-// not set, so the token-file fallback cannot live in the same process as the
-// secrets. Both share templates/fetch.sh.
 
 process FETCH_FHIR {
     label 'process_single'
