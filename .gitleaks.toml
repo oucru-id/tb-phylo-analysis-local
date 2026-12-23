@@ -1,0 +1,11 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic fixtures and documented placeholders"
+paths = [
+    '''tests/data/.*''',
+    '''tests/fixtures/.*''',
+    '''README\.md''',
+    '''CHANGELOG\.md''',
+]

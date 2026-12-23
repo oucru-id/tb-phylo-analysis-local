@@ -1,0 +1,51 @@
+[33mNextflow 26.10.9 is available - Please consider updating your version to it(B[m
+N E X T F L O W  ~  version 26.04.1
+Launching `./main.nf` [awesome_austin] - revision: e8220cebd6
+TB phylogeny (local) 2.0.0: SNP distances and a Newick tree from HL7 FHIR Genomics bundles
+https://github.com/oucru-id/tb-phylo-analysis-local
+
+Input/output options
+  fhir_dir           : /home/robind1/.nextflow/assets/pylo_analysis/tests/data/fhir
+  anchor_dir         : /home/robind1/.nextflow/assets/pylo_analysis/tests/data/anchor
+  outdir             : results_filtered
+
+Reference data
+  reference          : /home/robind1/.nextflow/assets/pylo_analysis/tests/data/ref_mini.fasta
+
+Analysis options
+  snp_threshold      : 5
+  min_variant_depth  : 10
+  spot_check_pairs   : 100
+  publish_alignment  : true
+
+FHIR server options
+  access_token_file  : /home/robind1/.nextflow/assets/pylo_analysis/data/access_token.json
+
+Resource options
+  max_cpus           : 2
+  max_memory         : 4 GB
+  max_time           : 1h
+  trace_report_suffix: 2026-12-23_18-12-51
+
+Core Nextflow options
+  runName            : awesome_austin
+  launchDir          : /home/robind1/.nextflow/assets/pylo_analysis
+  workDir            : /home/robind1/.nextflow/assets/pylo_analysis/work
+  projectDir         : /home/robind1/.nextflow/assets/pylo_analysis
+  userName           : robind1
+  profile            : test
+  configFiles        : /home/robind1/.nextflow/assets/pylo_analysis/nextflow.config
+
+!! Only displaying parameters that differ from the pipeline defaults !!
+------------------------------------------------------
+Bundles: 6 (query: 4, anchor: 2)
+[c0/803b11] Submitted process > PHYLO:SNP_MATRIX:PARSE_FHIR (ANCHOR02)
+[85/c698b2] Submitted process > PHYLO:SNP_MATRIX:PARSE_FHIR (SAMPLE03)
+[51/468271] Submitted process > PHYLO:SNP_MATRIX:PARSE_FHIR (SAMPLE01)
+[6e/6c4173] Submitted process > PHYLO:SNP_MATRIX:PARSE_FHIR (SAMPLE04)
+[e6/affd28] Submitted process > PHYLO:SNP_MATRIX:PARSE_FHIR (ANCHOR01)
+[55/f320c6] Submitted process > PHYLO:SNP_MATRIX:PARSE_FHIR (SAMPLE02)
+[cd/f7f310] Submitted process > PHYLO:SNP_MATRIX:BUILD_ALIGNMENT
+[6c/ef4713] Submitted process > PHYLO:SNP_MATRIX:SNP_DISTANCE
+[12/c2bba8] Submitted process > PHYLO:BUILD_TREE
+[69/2fe205] Submitted process > PHYLO:SNP_MATRIX:SNP_CLUSTERS

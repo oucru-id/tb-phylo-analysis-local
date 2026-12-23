@@ -1,0 +1,34 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/oucru-id/tb-phylo-analysis-local/main/assets/schema_input.json",
+    "title": "tb-phylo-analysis-local samplesheet",
+    "description": "One row per sample: sample,bundle,role",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "sample": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$",
+                "errorMessage": "sample: 1-40 letters, digits, '.', '_' or '-', starting with a letter or digit",
+                "meta": ["id"]
+            },
+            "bundle": {
+                "type": "string",
+                "format": "file-path",
+                "exists": true,
+                "pattern": "^\\S+\\.json$",
+                "errorMessage": "bundle must be a FHIR Bundle JSON file without spaces in the path"
+            },
+            "role": {
+                "type": "string",
+                "enum": ["query", "anchor"],
+                "default": "query",
+                "errorMessage": "role must be query or anchor",
+                "meta": ["role"]
+            }
+        },
+        "required": ["sample", "bundle"]
+    },
+    "uniqueEntries": ["sample"]
+}

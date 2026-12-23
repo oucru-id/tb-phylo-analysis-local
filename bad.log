@@ -1,0 +1,7 @@
+[33mNextflow 26.10.9 is available - Please consider updating your version to it(B[m
+N E X T F L O W  ~  version 26.04.1
+Launching `./main.nf` [agitated_franklin] - revision: e8220cebd6
+TB phylogeny (local) 2.0.0: SNP distances and a Newick tree from HL7 FHIR Genomics bundles
+https://github.com/oucru-id/tb-phylo-analysis-local
+
+--results_dir was renamed to --outdir in 2.0.0

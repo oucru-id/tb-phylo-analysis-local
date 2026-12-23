@@ -1,0 +1,190 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/oucru-id/tb-phylo-analysis-local/main/nextflow_schema.json",
+    "title": "oucru-id/tb-phylo-analysis-local pipeline parameters",
+    "description": "Local Mycobacterium tuberculosis phylogeny from HL7 FHIR Genomics bundles",
+    "type": "object",
+    "$defs": {
+        "input_output_options": {
+            "title": "Input/output options",
+            "type": "object",
+            "fa_icon": "fas fa-terminal",
+            "description": "Bundles come from a directory, a samplesheet, or a FHIR server.",
+            "properties": {
+                "input": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_input.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.csv$",
+                    "description": "Samplesheet CSV with columns sample,bundle,role. Overrides --fhir_dir."
+                },
+                "fhir_dir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "Directory of <id>.genomic.fhir.json (or <id>.merged.fhir.json) cohort bundles."
+                },
+                "anchor_dir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "description": "Directory of anchor bundles: context for the tree, marked role=anchor."
+                },
+                "outdir": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "default": "results",
+                    "description": "Output directory."
+                },
+                "results_dir": {
+                    "type": "string",
+                    "hidden": true,
+                    "description": "Removed in 2.0.0; use --outdir."
+                }
+            }
+        },
+        "reference_data": {
+            "title": "Reference data",
+            "type": "object",
+            "fa_icon": "fas fa-dna",
+            "properties": {
+                "reference": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "H37Rv reference genome (NC_000962.3) FASTA."
+                }
+            }
+        },
+        "analysis_options": {
+            "title": "Analysis options",
+            "type": "object",
+            "fa_icon": "fas fa-project-diagram",
+            "properties": {
+                "snp_threshold": {
+                    "type": "integer",
+                    "default": 12,
+                    "minimum": 0,
+                    "maximum": 1000,
+                    "description": "Pairs at or below this SNP distance form a cluster."
+                },
+                "min_variant_depth": {
+                    "type": "number",
+                    "default": 0,
+                    "minimum": 0,
+                    "description": "Drop variants whose allelic read depth (LOINC 82121-5) is lower. 0 keeps all."
+                },
+                "min_variant_af": {
+                    "type": "number",
+                    "default": 0,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Drop variants whose allele fraction (LOINC 81258-6) is lower. 0 keeps all."
+                },
+                "outgroup": {
+                    "type": "string",
+                    "default": "auto",
+                    "description": "Tree outgroup: 'auto' (a lineage 5/6/7 sample, else H37Rv), a sample id, or 'none'."
+                },
+                "spot_check_pairs": {
+                    "type": "integer",
+                    "default": 2000,
+                    "minimum": 0,
+                    "description": "Random pairs re-derived by direct character comparison to prove the fast path. 0 disables."
+                },
+                "write_pairs": {
+                    "type": "string",
+                    "default": "auto",
+                    "enum": ["auto", "always", "never"],
+                    "description": "Write the per-pair distance table. 'auto' skips it past --max_pairs."
+                },
+                "max_pairs": {
+                    "type": "integer",
+                    "default": 2000000,
+                    "minimum": 0,
+                    "description": "Pair-count ceiling for the per-pair table under --write_pairs auto."
+                },
+                "publish_alignment": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Also write snp_alignment.fasta over the variable sites."
+                }
+            }
+        },
+        "fhir_server_options": {
+            "title": "FHIR server options",
+            "type": "object",
+            "fa_icon": "fas fa-server",
+            "description": "Credentials come from the TBFHIR_CLIENT_ID and TBFHIR_CLIENT_SECRET Nextflow secrets, or from a token file.",
+            "properties": {
+                "use_fhir_server": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Fetch bundles from a FHIR server instead of --fhir_dir."
+                },
+                "fhir_server_url": {
+                    "type": "string",
+                    "description": "FHIR server base URL, for fetching and for uploading the matrix."
+                },
+                "fhir_auth_url": {
+                    "type": "string",
+                    "description": "OIDC realm URL used to exchange the client credentials for a token."
+                },
+                "fhir_auth": {
+                    "type": "string",
+                    "default": "secrets",
+                    "enum": ["secrets", "token_file"],
+                    "description": "Where credentials come from: Nextflow secrets, or --access_token_file."
+                },
+                "access_token_file": {
+                    "type": "string",
+                    "description": "access_token.json from tools/satusehat/get_access_token.py, used when --fhir_auth token_file."
+                },
+                "fetch_since": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Only fetch records updated after this date (YYYY-MM-DD)."
+                },
+                "upload_results": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Upload the distance matrix to the FHIR server as a Binary plus DocumentReference."
+                }
+            }
+        },
+        "resource_options": {
+            "title": "Resource options",
+            "type": "object",
+            "fa_icon": "fas fa-microchip",
+            "properties": {
+                "max_cpus": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "CPU ceiling for any single task."
+                },
+                "max_memory": {
+                    "type": "string",
+                    "pattern": "^\\d+(\\.\\d+)?\\.?\\s*(K|M|G|T)?B$",
+                    "description": "Memory ceiling for any single task, e.g. '16 GB'."
+                },
+                "max_time": {
+                    "type": "string",
+                    "pattern": "^(\\d+\\.?\\s*(s|m|h|d|day)\\s*)+$",
+                    "description": "Time ceiling for any single task, e.g. '24h'."
+                },
+                "trace_report_suffix": {
+                    "type": "string",
+                    "hidden": true,
+                    "description": "Timestamp appended to the files in pipeline_info."
+                }
+            }
+        }
+    },
+    "allOf": [
+        {"$ref": "#/$defs/input_output_options"},
+        {"$ref": "#/$defs/reference_data"},
+        {"$ref": "#/$defs/analysis_options"},
+        {"$ref": "#/$defs/fhir_server_options"},
+        {"$ref": "#/$defs/resource_options"}
+    ]
+}
