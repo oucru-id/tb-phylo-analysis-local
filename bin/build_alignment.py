@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""Optional SNP alignment over the cohort's variable positions.
-
-Only the variable sites, not whole genomes: the earlier pipeline wrote a
-4.4 Mb consensus per sample into its work directory and then discarded it. Rows
-follow the same order and the same absence-is-reference convention as the
-distance matrix, so the alignment reproduces it site by site.
-"""
 
 import argparse
 import json
