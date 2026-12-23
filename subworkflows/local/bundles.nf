@@ -2,8 +2,6 @@ include { samplesheetToList                        } from 'plugin/nf-schema'
 include { FETCH_FHIR; FETCH_FHIR_WITH_TOKEN_FILE   } from '../../modules/local/fetch_fhir'
 include { asFlag                                   } from './utils_params'
 
-// A bundle is named <id>.genomic.fhir.json (current) or <id>.merged.fhir.json
-// (the earlier generation); both carry the components the parser reads.
 def sampleIdOf(String filename) {
     def suffixes = ['.genomic.fhir.json', '.merged.fhir.json', '.fhir.json', '.json']
     def suffix = suffixes.find { candidate -> filename.endsWith(candidate) }
