@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""Send the pooled coefficient (the SNP distance matrix) back to a FHIR server.
-
-The matrix goes up as a Binary, with a DocumentReference pointing at it, which
-is what the federated global model reads back out.
-"""
 
 import argparse
 import base64
