@@ -1,0 +1,136 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "2.0.0-dev"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NXF_ANSI_LOG: false
+  NXF_DISABLE_CHECK_LATEST: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Patient data / credential guard
+        run: python3 tools/dev/check_no_phi.py
+      - name: gitleaks (full history)
+        run: >-
+          docker run --rm -v "$PWD:/repo" --entrypoint sh zricethezav/gitleaks:v8.18.4 -c
+          "git config --global --add safe.directory /repo &&
+          gitleaks detect --source /repo --config /repo/.gitleaks.toml --redact -v"
+      - name: ruff
+        run: pipx run ruff check --select E9,F63,F7,F82 bin tests tools
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: latest-everything
+      - name: nextflow lint
+        run: nextflow lint .
+
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install pytest biopython numpy
+      - name: Fixtures are reproducible
+        run: |
+          python3 tests/fixtures/make_fixtures.py
+          git diff --exit-code tests/data tests/fixtures
+      - run: pytest -q
+
+  stub:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        nextflow: ["25.04.6", "latest-everything"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: ${{ matrix.nextflow }}
+      - run: nextflow run . -profile test_stub -stub-run
+      - name: Parameters of every type on the command line
+        run: |
+          nextflow run . -profile test_stub -stub-run --outdir results_cli \
+            --snp_threshold 20 --min_variant_depth 10 --min_variant_af 0.9 \
+            --publish_alignment true --write_pairs always --outgroup none \
+            --spot_check_pairs 0
+          test -s results_cli/tree/phylo_tree.nwk
+          test -s results_cli/alignment/snp_alignment.fasta
+      - name: Invalid parameters are refused
+        run: |
+          rejected() {
+            if nextflow run . -profile test_stub -stub-run --outdir results_bad "$1" "$2" > bad.log 2>&1; then
+              echo "accepted $1 $2"; exit 1
+            fi
+            grep -qiE "Invalid parameters|renamed to --outdir" bad.log
+          }
+          rejected --snp_threshold twelve
+          rejected --min_variant_af 2
+          rejected --write_pairs sometimes
+          rejected --results_dir results
+
+  test_docker:
+    runs-on: ubuntu-latest
+    needs: [pytest, stub]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # the output assertions below read the Newick with Biopython
+      - run: pip install biopython
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: latest-everything
+      - name: End to end on the synthetic cohort (Docker)
+        run: nextflow run . -profile test,docker
+      - name: Outputs match the independently computed matrix
+        run: |
+          diff -u tests/data/expected_distance_matrix.tsv results_test/phylo/distance_matrix.tsv
+          test -s results_test/tree/phylo_tree.nwk
+          test -s results_test/phylo/snp_clusters.tsv
+          test -s results_test/phylo/snp_distance_stats.tsv
+          test -s results_test/pipeline_info/software_versions.yml
+          python3 -c "from Bio import Phylo; t = Phylo.read('results_test/tree/phylo_tree.nwk', 'newick'); print(len(t.get_terminals()), 'tips')"
+      - name: No images or HTML outside pipeline_info
+        run: |
+          if find results_test -name '*.png' -o -name '*.html' | grep -v pipeline_info; then
+            exit 1
+          fi
+
+  test_conda:
+    runs-on: ubuntu-latest
+    needs: [pytest, stub]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: conda-incubator/setup-miniconda@v4
+        with:
+          miniforge-version: latest
+          channels: conda-forge,bioconda
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: latest-everything
+      - name: End to end (conda)
+        shell: bash -el {0}
+        run: nextflow run . -profile test,conda

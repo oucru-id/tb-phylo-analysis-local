@@ -1,0 +1,15 @@
+title = "TB phylogeny (local)"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Genome sequence and synthetic fixtures: runs of A/C/G/T match generic key patterns such as AWS access key ids"
+regexes = ['''^[ACGTN]+$''']
+paths = [
+    '''(^|/)data/[^/]+\.fasta$''',
+    '''(^|/)tests/data/.*''',
+    '''(^|/)tests/fixtures/.*''',
+    '''(^|/)README\.md$''',
+    '''(^|/)CHANGELOG\.md$''',
+]

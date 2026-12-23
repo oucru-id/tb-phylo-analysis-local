@@ -1,0 +1,9 @@
+name: tbphylo-dev
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - biopython=1.84
+  - numpy
+  - pytest=8
+  - ruff

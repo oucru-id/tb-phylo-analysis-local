@@ -1,0 +1,28 @@
+# Nextflow
+.nextflow/
+.nextflow.log*
+*.log
+work/
+results/
+results_*/
+
+# Real FHIR bundles, fetched server data and credentials are never committed
+data/JSON/*.json
+data/anchor/*.json
+data/fetched/
+data/access_token.json
+data/input_sso.json
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Editors / OS
+.DS_Store
+*.swp
+.idea/
+.vscode/
