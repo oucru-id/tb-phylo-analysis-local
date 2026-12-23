@@ -1,16 +1,4 @@
 #!/usr/bin/env python3
-"""Text summaries of the SNP distance matrix.
-
-These replace the transmission network and the distribution plots that earlier
-versions drew: the same information (which samples sit within --snp-threshold of
-each other, and how the pairwise distances are distributed) as tables.
-
-  snp_clusters.tsv        single-linkage groups at the threshold, the rule the
-                          network edges used
-  snp_distance_pairs.tsv  one row per pair, with a within-threshold flag
-  snp_distance_stats.tsv  cohort-level numbers (min/median/mean/max, how many
-                          pairs are within the threshold, cluster counts)
-"""
 
 import argparse
 import csv
@@ -34,7 +22,6 @@ def read_metadata(path):
 
 
 def single_linkage(names, matrix, threshold):
-    """Group samples joined by any chain of pairs at or below the threshold."""
     parent = list(range(len(names)))
 
     def find(index):
@@ -135,7 +122,6 @@ def main(argv=None):
     if wanted:
         write_pairs(args.pairs_out, names, matrix, args.snp_threshold)
     else:
-        # the process declares this output, so leave a readable placeholder
         with open(args.pairs_out, "w", encoding="utf-8") as handle:
             handle.write("sample_a\tsample_b\tsnp_distance\twithin_threshold\n")
         print(f"note: {n_pairs} pairs exceeds --max-pairs {args.max_pairs}; "
