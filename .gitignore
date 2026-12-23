@@ -1,6 +1,7 @@
 # Nextflow
 .nextflow/
 .nextflow.log*
+*.log
 work/
 results/
 results_*/
