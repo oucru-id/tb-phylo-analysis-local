@@ -1,4 +1,3 @@
-// See modules/local/fetch_fhir.nf for why there are two variants.
 
 process UPLOAD_MATRIX {
     tag "${matrix.name}"
