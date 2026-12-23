@@ -1,16 +1,4 @@
 #!/usr/bin/env python3
-"""Neighbour-joining tree from the SNP distance matrix, written as Newick.
-
-nj_exact() is a numpy port of Bio.Phylo.TreeConstruction.DistanceTreeConstructor
-.nj: Biopython's own implementation is a pure-Python O(n^3) loop over a
-DistanceMatrix (about 1e11 lookups at n = 6,600, i.e. days), while this keeps
-Biopython's exact operation order -- sequential row sums, (d - nd_i) - nd_j,
-((a + b) - c) / 2 -- and its exact tie-breaking, so it chooses the same joins
-and branch lengths rather than merely an equivalent tree. tests/test_tree.py
-asserts that equivalence against Biopython on small matrices.
-
-Ported from the cohort-scale work in tbphylo/fhir_phylo_fast_v2.py.
-"""
 
 import argparse
 import csv
@@ -24,10 +12,6 @@ from Bio.Phylo import BaseTree
 
 from phylo_common import REFERENCE_ID
 
-# M. africanum (5, 6) and lineage 7 are basal to lineages 1-4, so they make the
-# best available outgroup, followed by the animal lineages (La1 M. bovis, La2
-# M. caprae, La3 M. orygis). The reference genome, which sits inside lineage 4,
-# is only the fallback.
 OUTGROUP_PREFERENCE = ("5", "6", "7", "La1", "La2", "La3")
 
 
@@ -54,13 +38,12 @@ def nj_exact(distances, names, threads=1):
     """Neighbour joining, matching Biopython join-for-join."""
     n = len(names)
     clades = {index: BaseTree.Clade(None, name) for index, name in enumerate(names)}
-    matrix = np.array(distances, dtype=np.float64)   # Biopython stores float(d)
-    slot = np.arange(n)                              # array row -> original slot
+    matrix = np.array(distances, dtype=np.float64)  
+    slot = np.arange(n)                            
     active = np.ones(n, dtype=bool)
     pool = ThreadPoolExecutor(max_workers=threads) if threads > 1 else None
 
     def alloc(size):
-        # additive mask: +0.0 on the strict lower triangle (x + 0.0 == x), +inf elsewhere
         mask = np.where(np.tril(np.ones((size, size), dtype=bool), -1), 0.0, np.inf)
         return np.empty((size, size)), np.empty((size, size)), mask
 
@@ -81,7 +64,7 @@ def nj_exact(distances, names, threads=1):
 
     while remaining > 2:
         size = matrix.shape[0]
-        if remaining < 0.9 * size and size - remaining >= 16:   # compact, keeping row order
+        if remaining < 0.9 * size and size - remaining >= 16:   
             index = np.flatnonzero(active)
             matrix = matrix[np.ix_(index, index)]
             slot = slot[index]
@@ -90,8 +73,6 @@ def nj_exact(distances, names, threads=1):
             buffer, q_matrix, mask = alloc(size)
             spans = spans_for(size)
 
-        # node_dist: a sequential left-to-right sum, as Biopython's += loop does
-        # (inactive rows and columns are exactly 0.0, and x + 0.0 == x)
         def row_sums(span, matrix=matrix, buffer=buffer):
             low, high = span
             np.cumsum(matrix[low:high], axis=1, out=buffer[low:high])
@@ -108,11 +89,10 @@ def nj_exact(distances, names, threads=1):
             flat = int(np.argmin(block))
             return (block.flat[flat], low * size + flat)
 
-        value, flat_index = min(run(best_in, spans))        # first minimum, C order
-        row_i, row_j = divmod(int(flat_index), size)        # row_i > row_j
+        value, flat_index = min(run(best_in, spans))       
+        row_i, row_j = divmod(int(flat_index), size)    
         first_two = np.flatnonzero(active)[:2]
         if row_i == first_two[1] and row_j == first_two[0]:
-            # Biopython starts at min_i=0, min_j=1 and only replaces on a strict '<'
             row_i, row_j = row_j, row_i
 
         left, right = clades[slot[row_i]], clades[slot[row_j]]
@@ -160,7 +140,6 @@ def nj_exact(distances, names, threads=1):
 
 
 def small_tree(names, matrix):
-    """Trees of fewer than three tips, which neighbour joining does not cover."""
     if not names:
         return None
     if len(names) == 1:
@@ -172,7 +151,6 @@ def small_tree(names, matrix):
 
 
 def choose_outgroup(tree, names, metadata, requested):
-    """Resolve --outgroup to a terminal clade, or None to leave the tree unrooted."""
     if requested == "none":
         return None
     terminals = {clade.name: clade for clade in tree.get_terminals()}
@@ -207,8 +185,6 @@ def main(argv=None):
     parser.add_argument("--out", default="phylo_tree.nwk")
     args = parser.parse_args(argv)
 
-    # rooting and Newick writing recurse over tree depth; thousands of tips
-    # exceed the default limit. Output is unaffected.
     sys.setrecursionlimit(max(sys.getrecursionlimit(), 200000))
 
     names, matrix = read_matrix(args.matrix)
