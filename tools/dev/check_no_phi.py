@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-"""Refuse to commit patient data or credentials.
-
-A working checkout holds real bundles under data/, a token file and SSO
-credentials. .gitignore covers them, but a `git add -f` or a renamed directory
-would slip past, so this runs in CI and as a pre-commit hook.
-
-    python3 tools/dev/check_no_phi.py [files...]      # default: every tracked file
-"""
 
 import json
 import re
@@ -15,7 +7,6 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-# the synthetic cohort is generated, carries no Patient resource and is meant to be committed
 ALLOWED = ("tests/data/", "tests/fixtures/")
 CREDENTIAL_KEYS = ("access_token", "client_secret", "refresh_token", "id_token", "api_key")
 NIK = re.compile(r"(?<!\d)\d{16}(?!\d)")
