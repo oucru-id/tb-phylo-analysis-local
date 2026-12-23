@@ -4,7 +4,8 @@ import json
 import pytest
 
 from conftest import DATA, FIXTURES, REFERENCE, load_variants, read_tsv, run_script
-from phylo_common import classify_hgvs, normalise_sample_id, parse_bundle, read_reference
+from phylo_common import (classify_hgvs, extract_lineage, lineage_main, normalise_sample_id,
+                           parse_bundle, read_reference)
 
 
 @pytest.mark.parametrize("filename,expected", [
@@ -79,6 +80,40 @@ def test_older_dialect_reads_the_same_substitutions():
     # the VCF-style indels must not become substitutions
     assert legacy["counts"]["snv"] == current["counts"]["snv"]
     assert legacy["counts"]["del"] + legacy["counts"]["ins"] == 3
+
+
+@pytest.mark.parametrize("lineage,expected", [
+    ("lineage4.8", "4"),
+    ("lineage1.2.1.2.1", "1"),
+    ("La1.7.1", "La1"),      # M. bovis
+    ("La2", "La2"),          # M. caprae
+    ("La3", "La3"),          # M. orygis
+    (None, None),
+])
+def test_lineage_main_groups_human_and_animal_lineages(lineage, expected):
+    assert lineage_main(lineage) == expected
+
+
+def test_animal_lineage_codes_are_read():
+    """M. bovis and relatives come back as La1/La2/La3, not as a missing lineage."""
+    parsed = parse_bundle(FIXTURES / "ANIMAL01.genomic.fhir.json")
+    assert parsed["lineage"] == "La1.7.1"
+    assert parsed["lineage_main"] == "La1"
+    assert parsed["resistance_profile"] == "No resistance detected"
+
+
+def test_lineage_falls_back_to_the_report_text():
+    """Older bundles carry the lineage only in the DiagnosticReport conclusion."""
+    import json as _json
+    bundle = _json.loads((FIXTURES / "ANIMAL01.genomic.fhir.json").read_text(encoding="utf-8"))
+    bundle["entry"] = [entry for entry in bundle["entry"]
+                       if not entry["resource"].get("id", "").endswith("-lineage")]
+    assert extract_lineage(bundle) == "La1.7.1"
+
+    bundle = _json.loads((DATA / "fhir" / "SAMPLE01.genomic.fhir.json").read_text(encoding="utf-8"))
+    bundle["entry"] = [entry for entry in bundle["entry"]
+                       if not entry["resource"].get("id", "").endswith("-lineage")]
+    assert extract_lineage(bundle) == "lineage4.8"
 
 
 def test_anchor_role_is_recorded(parsed):

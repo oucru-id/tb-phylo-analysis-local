@@ -79,7 +79,7 @@ def test_unknown_outgroup_is_refused(distances, tmp_path):
     assert "not a sample" in result.stdout + result.stderr
 
 
-def test_choose_outgroup_prefers_lineage_five_then_six_then_seven():
+def test_choose_outgroup_prefers_the_basal_lineages_in_order():
     matrix = np.array([[0, 3, 4], [3, 0, 5], [4, 5, 0]])
     names = ["A", "B", "C"]
     tree = nj_exact(matrix, names)
@@ -87,3 +87,17 @@ def test_choose_outgroup_prefers_lineage_five_then_six_then_seven():
     assert choose_outgroup(tree, names, metadata, "auto").name == "C"
     metadata["A"] = {"lineage_main": "5"}
     assert choose_outgroup(tree, names, metadata, "auto").name == "A"
+
+    # an animal lineage still beats rooting on the reference, which sits in lineage 4
+    animal = {"A": {"lineage_main": "4"}, "B": {"lineage_main": "La1"},
+              "C": {"lineage_main": "2"}}
+    assert choose_outgroup(tree, names, animal, "auto").name == "B"
+
+
+def test_outgroup_falls_back_to_the_reference():
+    matrix = np.array([[0, 3, 4], [3, 0, 5], [4, 5, 0]])
+    names = ["H37Rv", "B", "C"]
+    tree = nj_exact(matrix, names)
+    metadata = {"H37Rv": {"lineage_main": "NA"}, "B": {"lineage_main": "4"},
+                "C": {"lineage_main": "2"}}
+    assert choose_outgroup(tree, names, metadata, "auto").name == "H37Rv"

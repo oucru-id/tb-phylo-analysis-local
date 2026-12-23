@@ -266,6 +266,25 @@ def main():
             json.dump(bundle, handle, indent=1, sort_keys=True)
         print("wrote", os.path.relpath(path, REPO))
 
+    # an animal lineage (M. bovis and relatives are reported as La1/La2/La3),
+    # for the parser tests only
+    animal_bundle, _role = build_bundle("SAMPLE04", reference)
+    for entry in animal_bundle["entry"]:
+        resource = entry["resource"]
+        if resource.get("id", "").endswith("-lineage"):
+            resource["valueCodeableConcept"] = {
+                "coding": [coding("http://terminology.spheres.id/CodeSystem/mtb-lineage",
+                                  "La1.7.1", "M. bovis La1.7.1")],
+                "text": "Lineage La1.7.1"}
+        if resource.get("resourceType") == "DiagnosticReport":
+            resource["conclusionCode"] = [{"text": "No resistance detected"},
+                                          {"text": "Lineage La1.7.1"}]
+            resource["conclusion"] = "No resistance detected. TB Lineage La1.7.1 detected."
+    animal_path = os.path.join(HERE, "ANIMAL01.genomic.fhir.json")
+    with open(animal_path, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(animal_bundle, handle, indent=1, sort_keys=True)
+    print("wrote", os.path.relpath(animal_path, REPO))
+
     # the older dialect, for the parser tests only
     legacy_bundle, _role = build_bundle("SAMPLE01", reference, legacy=True)
     legacy_path = os.path.join(HERE, "LEGACY01.merged.fhir.json")

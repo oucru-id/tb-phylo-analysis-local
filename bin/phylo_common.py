@@ -39,7 +39,10 @@ _HGVS_RE = re.compile(
     r"(?:(?P<ref>[ACGTN]*)>(?P<alt>[ACGTN]+)"
     r"|(?P<op>delins|del|ins|dup|inv)(?P<opseq>[ACGTN]*))$"
 )
-_LINEAGE_RE = re.compile(r"lineage\s*([\d.]+)", re.IGNORECASE)
+# "lineage4.8", and the animal lineages "La1.7.1" (M. bovis), "La2" (M. caprae),
+# "La3" (M. orygis), which the barcode reports alongside the human lineages
+_LINEAGE_RE = re.compile(r"lineage\s*((?:La)?\d[\d.]*)", re.IGNORECASE)
+LINEAGE_SYSTEM = "http://terminology.spheres.id/CodeSystem/mtb-lineage"
 
 BUNDLE_SUFFIXES = (".genomic.fhir.json", ".merged.fhir.json", ".fhir.json", ".json")
 
@@ -180,21 +183,38 @@ def extract_lineage(bundle):
         value = resource.get("valueCodeableConcept") or {}
         for coding in value.get("coding", []) or []:
             code = coding.get("code")
-            if code and code.lower().startswith("lineage"):
+            if not code:
+                continue
+            if coding.get("system") == LINEAGE_SYSTEM or _is_lineage_code(code):
                 return code
-        match = _LINEAGE_RE.search(value.get("text") or "")
-        if match:
-            return "lineage" + match.group(1)
+        found = _lineage_from_text(value.get("text"))
+        if found:
+            return found
     # v1 bundles: only the free-text conclusion carries it
-    match = _LINEAGE_RE.search(extract_conclusion(bundle) or "")
-    return "lineage" + match.group(1) if match else None
+    return _lineage_from_text(extract_conclusion(bundle))
+
+
+def _is_lineage_code(code):
+    return bool(re.match(r"^(lineage|La)\d", str(code), re.IGNORECASE))
+
+
+def _lineage_from_text(text):
+    """Read a lineage out of 'Lineage lineage4.8' or 'Lineage La1.7.1'."""
+    match = _LINEAGE_RE.search(text or "")
+    if not match:
+        return None
+    value = match.group(1)
+    return value if value.lower().startswith("la") else "lineage" + value
 
 
 def lineage_main(lineage):
-    """'lineage4.8' -> '4'."""
+    """The group a sample belongs to: 'lineage4.8' -> '4', 'La1.7.1' -> 'La1'."""
     if not lineage:
         return None
-    match = re.search(r"([\d]+)", lineage)
+    animal = re.match(r"^La(\d+)", str(lineage), re.IGNORECASE)
+    if animal:
+        return "La" + animal.group(1)
+    match = re.search(r"(\d+)", str(lineage))
     return match.group(1) if match else None
 
 

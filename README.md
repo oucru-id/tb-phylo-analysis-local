@@ -53,7 +53,8 @@ reads both.
 - `--use_fhir_server true --fhir_server_url <url>` — fetch from a server instead
 
 From each bundle the pipeline takes the single-base substitutions (gHGVS component LOINC
-`81290-9`, position from `81254-5`), the lineage (Observation LOINC `614-8`) and the resistance
+`81290-9`, position from `81254-5`), the lineage (Observation LOINC `614-8`, human `lineage4.8`
+or animal `La1`/`La2`/`La3` for *M. bovis*, *M. caprae* and *M. orygis*) and the resistance
 profile (`DiagnosticReport.conclusionCode`). Insertions, deletions, duplications and multi-base
 alleles never enter the phylogeny; they are counted per sample as `n_skipped`.
 
@@ -86,7 +87,7 @@ nextflow run . --use_fhir_server true --upload_results true \
 | `--snp_threshold` | `12` | Cluster threshold ([Walker *et al.*](https://doi.org/10.1016/S1473-3099(12)70277-3)) |
 | `--min_variant_depth` | `0` | Drop variants below this allelic read depth (0 = keep all) |
 | `--min_variant_af` | `0` | Drop variants below this allele fraction (0 = keep all) |
-| `--outgroup` | `auto` | `auto` (lineage 5/6/7, else H37Rv), a sample id, or `none` |
+| `--outgroup` | `auto` | `auto` (lineage 5/6/7, then La1/La2/La3, else H37Rv), a sample id, or `none` |
 | `--publish_alignment` | `false` | Also write `snp_alignment.fasta` |
 | `--spot_check_pairs` | `2000` | Pairs re-derived by direct comparison to prove the fast path |
 | `--write_pairs` | `auto` | Per-pair table: `auto` (skip past `--max_pairs`), `always`, `never` |

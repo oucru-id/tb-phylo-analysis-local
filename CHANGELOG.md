@@ -41,8 +41,10 @@ the two pipelines read the same way, and realigned with the bundles that pipelin
 - Per-process `versions.yml`, collected into `pipeline_info/software_versions.yml`.
 - `--min_variant_depth` and `--min_variant_af`, applied where the bundle reports depth (LOINC
   82121-5) and allele fraction (81258-6). Both default to 0, so results match earlier versions.
-- `--outgroup`, defaulting to `auto`: a lineage 5, 6 or 7 sample if the cohort has one, else the
-  H37Rv reference. Previously only a lineage 5 sample was considered, by matching report text.
+- `--outgroup`, defaulting to `auto`: a lineage 5, 6 or 7 sample if the cohort has one, then an
+  animal lineage (`La1` *M. bovis*, `La2` *M. caprae*, `La3` *M. orygis*), else the H37Rv
+  reference, which sits inside lineage 4. Previously only a lineage 5 sample was considered, by
+  matching report text.
 - `--publish_alignment`, `--spot_check_pairs`, `--write_pairs`, `--max_pairs`, `--anchor_dir`,
   `--input` (samplesheet), `--fhir_auth`, `--max_cpus`, `--max_memory`, `--max_time`.
 - `matrix.npy` and `matrix.npy.samples`, which the federated pooling step reads.
@@ -55,7 +57,9 @@ the two pipelines read the same way, and realigned with the bundles that pipelin
 
 - One process per sample for parsing, so adding a sample re-parses only that sample.
 - Lineage now comes from Observation LOINC `614-8` rather than a regular expression over the
-  DiagnosticReport text, and the resistance profile from `conclusionCode`.
+  DiagnosticReport text, and the resistance profile from `conclusionCode`. Animal lineages
+  (`La1.7.1`, `La2`, `La3`) are read as lineages instead of being reported as `NA`; in a
+  50-sample cohort on the analysis VM that was 3 samples.
 - Non-substitution calls are classified and counted (`n_skipped`) instead of being dropped
   silently. Deletions written VCF-style by the earlier pipeline (`g.24698GCCGCG...>G`) used to be
   read as a substitution of the first base; they are now excluded like any other indel.

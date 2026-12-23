@@ -25,8 +25,10 @@ from Bio.Phylo import BaseTree
 from phylo_common import REFERENCE_ID
 
 # M. africanum (5, 6) and lineage 7 are basal to lineages 1-4, so they make the
-# best available outgroup; the reference genome is the fallback.
-OUTGROUP_PREFERENCE = ("5", "6", "7")
+# best available outgroup, followed by the animal lineages (La1 M. bovis, La2
+# M. caprae, La3 M. orygis). The reference genome, which sits inside lineage 4,
+# is only the fallback.
+OUTGROUP_PREFERENCE = ("5", "6", "7", "La1", "La2", "La3")
 
 
 def log(message):
