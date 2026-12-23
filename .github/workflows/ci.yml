@@ -95,6 +95,11 @@ jobs:
     needs: [pytest, stub]
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # the output assertions below read the Newick with Biopython
+      - run: pip install biopython
       - uses: nf-core/setup-nextflow@v2
         with:
           version: latest-everything
