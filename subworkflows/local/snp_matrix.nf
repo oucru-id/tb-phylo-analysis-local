@@ -14,9 +14,6 @@ workflow SNP_MATRIX {
 
     PARSE_FHIR(bundles)
     ch_versions = ch_versions.mix(PARSE_FHIR.out.versions.first())
-
-    // sorted so staging order, and therefore the task hash, does not depend on
-    // the order the bundles happened to arrive in
     ch_variants = PARSE_FHIR.out.variants
         .map { _meta, variants -> variants }
         .toSortedList { left, right -> left.name <=> right.name }
