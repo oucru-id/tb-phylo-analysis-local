@@ -1,7 +1,3 @@
-// Parameter validation, adapted from oucru-id/tb-to-fhir-full
-// (subworkflows/local/utils_params.nf) so both pipelines reject bad input the
-// same way. Values given on the command line arrive as strings, so they are
-// coerced to the type the schema declares before nf-schema validates them.
 
 include { validate } from 'plugin/nf-schema'
 
