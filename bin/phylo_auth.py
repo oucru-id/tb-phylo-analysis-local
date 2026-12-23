@@ -1,13 +1,3 @@
-"""Access tokens and HTTP for the FHIR server steps.
-
-Credentials come from Nextflow secrets (TBFHIR_CLIENT_ID / TBFHIR_CLIENT_SECRET,
-the same pair oucru-id/tb-to-fhir-full uses, so one set serves both pipelines)
-exchanged for a token at run time. A token file written earlier by
-tools/satusehat/get_access_token.py is accepted as a fallback for offline or
-manual runs.
-
-Only the standard library is used, so the plain python container is enough.
-"""
 
 import json
 import os
